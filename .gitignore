@@ -1,0 +1,31 @@
+# Third-party material: official benchmark code clones and other authors' papers
+ref_code/
+ref_paper/
+
+# Local agent state
+.omx/
+
+# Full page texts extracted from benchmark PDFs (PDF copyright unclear; do not redistribute).
+# Regenerate with pilot/d_pages.py and pilot/oracle_pages.py.
+runs_local/**/d_pages*.json
+runs_local/oracle/oracle_pages.json
+
+# Python / environments
+__pycache__/
+*.pyc
+.venv/
+.ipynb_checkpoints/
+
+# LaTeX build artefacts
+*.aux
+*.log
+*.out
+*.toc
+*.synctex.gz
+docs/paper/pg*.png
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

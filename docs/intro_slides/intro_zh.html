@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<title>问题分解与长文档检索</title>
+<style>
+@page { size: 13.333in 7.5in; margin: 0; }
+:root { --ink: #1f2328; --mute: #57606a; --line: #d0d7de; --blue: #257de0; --blue-bg: #eaf2fc; --gray: #8c8c8c;
+        --gray-bg: #f2f2f2; --orange: #c2591d; --orange-bg: #fdf0e7; --green: #2e7d32; --green-bg: #e8f3ea; }
+* { box-sizing: border-box; }
+body { margin: 0; font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", sans-serif; color: var(--ink);
+       background: #fff; }
+.slide { width: 13.333in; height: 7.5in; padding: 0.55in 0.75in 0.45in; position: relative; overflow: hidden;
+         page-break-after: always; display: flex; flex-direction: column; }
+.slide:last-child { page-break-after: auto; }
+.tag { font-size: 13pt; font-weight: 700; color: var(--blue); letter-spacing: 1px; margin-bottom: 6px; }
+h1 { font-size: 30pt; margin: 0 0 18px; line-height: 1.25; }
+h2 { font-size: 28pt; margin: 0 0 22px; line-height: 1.3; }
+p, li { font-size: 18.5pt; line-height: 1.65; margin: 0 0 12px; }
+ul { margin: 0; padding-left: 26px; }
+.mute { color: var(--mute); }
+.small { font-size: 14.5pt; }
+.foot { position: absolute; left: 0.75in; right: 0.75in; bottom: 0.22in; font-size: 11.5pt; color: var(--mute);
+        display: flex; justify-content: space-between; border-top: 1px solid var(--line); padding-top: 5px; }
+.row { display: flex; gap: 26px; flex: 1; margin-bottom: 0.35in; }
+.col { flex: 1; }
+.card { border: 1.5px solid var(--line); border-radius: 12px; padding: 22px 26px; background: #fff; }
+.card h3 { font-size: 20pt; margin: 0 0 12px; }
+.card.blue { border-color: var(--blue); background: var(--blue-bg); }
+.card.gray { border-color: var(--gray); background: var(--gray-bg); }
+.card.orange { border-color: var(--orange); background: var(--orange-bg); }
+.card.green { border-color: var(--green); background: var(--green-bg); }
+.big { font-size: 50pt; font-weight: 700; line-height: 1.1; }
+.flow { display: flex; align-items: center; gap: 12px; margin: 10px 0 18px; }
+.box { border: 2px solid var(--blue); background: var(--blue-bg); color: #0b3d91; border-radius: 9px; padding: 16px 20px;
+       font-size: 18pt; font-weight: 700; text-align: center; }
+.box.hl { border-color: var(--orange); background: var(--orange-bg); color: var(--orange); }
+.arrow { font-size: 22pt; color: var(--gray); font-weight: 700; }
+.q { font-size: 16.5pt; line-height: 1.5; margin: 6px 0; padding: 6px 10px; border-radius: 6px; background: #fff;
+     border: 1px solid var(--line); }
+table { border-collapse: collapse; width: 100%; font-size: 17pt; }
+th, td { border-bottom: 1px solid var(--line); padding: 9px 10px; text-align: left; vertical-align: top; }
+th { color: var(--mute); font-weight: 600; font-size: 15pt; }
+.pos { color: var(--green); font-weight: 700; white-space: nowrap; }
+.neg { color: var(--orange); font-weight: 700; white-space: nowrap; }
+.take { border-left: 6px solid var(--blue); padding: 16px 22px; background: var(--blue-bg); font-size: 20pt;
+        line-height: 1.6; border-radius: 0 8px 8px 0; }
+img { display: block; }
+.num { display: inline-block; width: 34px; height: 34px; border-radius: 50%; background: var(--blue); color: #fff;
+       text-align: center; line-height: 34px; font-size: 16pt; font-weight: 700; margin-right: 8px; }
+</style>
+</head>
+<body>
+
+<!-- 1 title + background -->
+<section class="slide">
+  <div class="tag">Document AI 小组项目 · 背景</div>
+  <h2 style="font-size:30pt;">把问题拆开问，为什么能帮长文档检索找回漏掉的证据页？</h2>
+  <div class="flow">
+    <div class="box">问题</div><div class="arrow">→</div>
+    <div class="box hl">检索：从几十页里挑 5 页</div><div class="arrow">→</div>
+    <div class="box">模型只读这 5 页</div><div class="arrow">→</div>
+    <div class="box">答案</div>
+  </div>
+  <div class="row">
+    <div class="col card"><div class="big">47.5 页</div><p class="mute" style="margin-top:6px;">MMLongBench-Doc 文档平均长度，整份太长，没法一次交给模型，所以先检索（RAG）</p></div>
+    <div class="col card"><div class="big">33.7%</div><p class="mute" style="margin-top:6px;">的问题要把好几页的信息合起来才能回答</p></div>
+    <div class="col card orange"><div class="big">~50%</div><p style="margin-top:6px;">证据页在检索这一步就漏掉了（取前 5 页时召回率 42% / 51%）</p></div>
+  </div>
+  <div class="foot"><span>Qi Ma · Zhenbang Lyu · Xingchen Shen ｜ 2026-12-02 ｜ 数据：Ma et al., 2024；Lin et al., 2026</span><span>1</span></div>
+</section>
+
+<!-- 2 problem: decomposition, paraphrase, gap -->
+<section class="slide">
+  <div class="tag">问题</div>
+  <h2>常用补救办法"问题分解"效果说不清，因为以前的实验拆不开原因</h2>
+  <div class="row">
+    <div class="col card gray">
+      <h3>改写：意思不变，换说法</h3>
+      <div class="q">外国出生的拉丁裔与用手机受访的拉丁裔，哪一组更多？</div>
+      <h3 style="margin-top:16px; color:var(--blue);">分解：每个小问题只问一件事</h3>
+      <div class="q">调查中外国出生的拉丁裔有多少人？</div>
+      <div class="q">调查中用手机受访的拉丁裔有多少人？</div>
+    </div>
+    <div class="col">
+      <p><b>文献结论矛盾：</b>有的论文说分解有提升，有的说没用，甚至更差（MMLongBench-Doc 跨页题 25.35 vs 30.61）。</p>
+      <p><b>原因说不清：</b>以前都拿分解和"只问一次"比，<b>问的次数</b>和<b>问的内容</b>同时变了。</p>
+      <div class="card blue">
+        <h3>我们的设计</h3>
+        <p style="margin:0;">拆成几个小问题，就配几条改写。次数相同、其余流程全部相同，所以分解和改写的差别<b>只能来自问的内容</b>。</p>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><span>927 道跨页题（MMLongBench-Doc + LongDocURL）；查询生成与作答：deepseek-v4.1-flash；检索器：BGE-M3</span><span>2</span></div>
+</section>
+
+<!-- 3 results -->
+<section class="slide">
+  <div class="tag">结果</div>
+  <h2>分解多找回证据页，原因是小问题更贴近漏掉的页</h2>
+  <table>
+    <tr><th style="width:8%;">问题</th><th style="width:30%;">问什么</th><th>结果</th></tr>
+    <tr><td><b>RQ1</b></td><td>分解是否比改写找到更多证据页？</td><td><span class="pos">是。</span>分解 +1.6 个百分点（区间 +0.3 ~ +2.9），改写只有 +0.4</td></tr>
+    <tr><td><b>RQ2</b></td><td>两者怎么改变检索结果？</td><td>改写平均保留原来 5 页中的 4.51 页，分解保留 4.25 页，换进更多新页</td></tr>
+    <tr><td><b>RQ3</b></td><td>分解为什么能找回漏掉的页？</td><td>漏掉的页中，分解找回 <b>7.6%</b>，改写 <b>4.3%</b>；小问题在检索器自己的打分上更贴近这些页</td></tr>
+    <tr><td><b>RQ4</b></td><td>证据越分散，分解越有用吗？</td><td><span class="neg">不是。</span>可排除 5 个百分点以上的提升；真实题目的几页证据多围绕同一主题</td></tr>
+  </table>
+  <div class="foot"><span>区间为按文档聚类的 bootstrap 95% 区间</span><span>3</span></div>
+</section>
+
+<!-- 4 conclusion -->
+<section class="slide">
+  <div class="tag">结论与下一步</div>
+  <div class="take" style="margin-bottom:18px;">分解有用，不是因为多问了几次，而是因为每个小问题更贴近某一处证据；"证据越分散越该拆"在真实长文档上不成立。</div>
+  <div class="row">
+    <div class="col card">
+      <h3>答案层面</h3>
+      <p>分解 50.0%，原问题 48.9%：方向一致，但差距小（区间含 0）。</p>
+      <p>直接给正确证据页：<b>64.9%</b>。检索还有约 15 个百分点的空间；仍有约 35% 答错，阅读也是瓶颈。</p>
+    </div>
+    <div class="col card green">
+      <h3>限制 / 后续</h3>
+      <ul>
+        <li>依赖"取最大分"合并；换成 RRF，分解低于改写</li>
+        <li>只研究跨页、有文本层的题目</li>
+        <li>后续：换其他模型生成查询；可选整篇输入对照</li>
+      </ul>
+    </div>
+  </div>
+  <div class="foot"><span>完整稿：docs/paper/paper_zh.pdf（v2.7）</span><span>4</span></div>
+</section>
+
+</body>
+</html>

@@ -1,0 +1,7 @@
+### 1. Threats to Validity of the Main Claims (Ranked by Severity)
+
+#### BLOCKING
+
+1. **[Blocking — Claim 2 ("decomposition's advantage is not only closeness", M1)] `M1` is mathematically confounded by mean-only centering of a max of $k$ queries, whole-page proxy error, and an incoherent causal explanation in §3.4.**
+   - **Three compounding flaws in [h3_pilot_rel.py](file:///E:/learn_pytorch/pythonProject/DocumentAI/group_project/pilot/h3_pilot_rel.py#L70-L78) and [e_mech.py](file:///E:/learn_pytorch/pythonProject/DocumentAI/group_project/scripts/e_mech.py#L32-L35):**
+     1. *Extreme-value variance shrinkage (`cen()` artifact):* `h3_pilot_rel.py` defines $\tilde{m}_Q(p) = \max_{q \in Q} z(q, p) - \text{mean}_{p' \in D \setminus E} \max_{q \in Q} z(q, p')$. For $k \ge 2$, sub-questions are less correlated than paraphrases, so $\max_{q \in Q_{\text{sub}}} z(q, p')$ has a **much higher mean** (e.g., $\approx +0.85$ for $k=3$ independent normals vs. $\approx +0.15$ for collinear paraphrases) **and smaller SD** ($\approx 0.75$ vs. $\approx 0.98$). Subtracting only the non-evidence *mean* without dividing by the non-evidence *SD* compresses upper quantiles: at exact equality $\tilde{m}_{\text{sub}}(p^*) = \tilde{m}_{\text{para}}(p^*) = +1.61$ ($\Delta_{\text{sub}} - \Delta_{\text{para}} = 0$), $p^*$ is at the **~98th percentile** of the document under P3 (raw $z \approx +2.46$, beating $q_0$'s static top-5 pages) vs. below the **~95th percentile** under P2
