@@ -1,6 +1,6 @@
 # 项目流程说明（通俗版）
 
-<p class="meta">组员：Qi Ma、Zhenbang Lyu、Xingchen Shen ｜ 版本 v1 ｜ 更新于 2026-12-02</p>
+<p class="meta">组员：Qi Ma、Zhenbang Lyu、Xingxuan Shen ｜ 版本 v1 ｜ 更新于 2026-12-02</p>
 
 <div class="flow">
 <div class="box done">① 准备题目</div><div class="arrow">→</div>

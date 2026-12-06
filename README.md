@@ -1,6 +1,6 @@
 # 长文档检索中的问题分解：等量改写对照研究
 
-Document AI 课程小组项目（Qi Ma、Zhenbang Lyu、Xingchen Shen）。
+Document AI 课程小组项目（Qi Ma、Zhenbang Lyu、Xingxuan Shen）。
 
 在 MMLongBench-Doc 与 LongDocURL 的 927 道跨页题上，比较问题分解（P3）与逐题等量的查询改写（P2m）对证据页检索与答案正确率的影响。论文草稿：`docs/report/report_zh.md`（PDF：`docs/paper/paper_zh.pdf`）。
 

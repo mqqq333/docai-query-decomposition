@@ -15,8 +15,9 @@ FIG_CAP = {
             r"document-cluster bootstrap intervals. (b) Evidence pages entering (solid) and leaving (hatched) the top 5 "
             r"relative to P2; error bars are 95\% intervals.",
     "fig3": r"Recovery difference P3 $-$ P2m on P2-missed evidence pages, among pages where sub-questions and "
-            r"paraphrases are equally close under each closeness definition (95\% intervals). Above the dashed line: "
-            r"the general-purpose embedding model e5; below: the retriever's own scores (BGE-M3).",
+            r"paraphrases are equally close (95\% intervals). Above the dashed line: the general-purpose embedding model e5 "
+            r"(main definition, then within-document percentile gap $\le$ 1\% / 2\%); below: the retriever's own scores "
+            r"(BGE-M3) under the same percentile gaps.",
     "fig4": r"Change in the decomposition gain from the 15th to the 85th percentile of dispersion $X$. Shaded: "
             r"effects of at least 5 points in magnitude. H1/H1b: $\pm 1.96$ cluster-robust SE; subset: 95\% "
             r"document-cluster bootstrap interval.",
@@ -106,6 +107,7 @@ def inline(s, bib):
     s = esc(s)
     s = re.sub(r"Δ\\_(sub|para)", r"$\\Delta_{\\text{\1}}$", s)
     s = re.sub(r"\*\*(.+?)\*\*", r"\\textbf{\1}", s)
+    s = re.sub(r"(?<![*\w])\*([^*\s][^*]*?)\*(?![*\w])", r"\\textit{\1}", s)   # *p* -> italic (APA)
     s = re.sub(r"`(.+?)`", r"\\texttt{\1}", s)
     s = cites(s, bib)
     parts, n = s.split('"'), 0       # straight double quotes -> Chinese curly quotes, alternating
@@ -239,8 +241,8 @@ def convert(md):
             mnum = re.match(r"(S?\d+(?:\.\d+)*)\s+(.*)", txt)
             num, name = (mnum.group(1), mnum.group(2)) if mnum else ("", txt)
             cmd = {2: "section", 3: "subsection", 4: "subsubsection"}[lvl]
-            if num.startswith("S"):
-                cmd = "section"
+            if num.startswith("S"):   # S4 = supplementary section, S4.1 = its subsection (numbered S4.1 by LaTeX)
+                cmd = "section" if "." not in num else "subsection"
             sec = num
             out.append(f"\\{cmd}{{{inline(name, bib)}}}\\label{{sec:{num}}}")
             if num in FIG_AT:

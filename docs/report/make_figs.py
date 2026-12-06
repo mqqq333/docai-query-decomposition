@@ -69,16 +69,17 @@ def fig2():
 
 def fig3():
     """analysis/sens-results.md §5 (M1 variants)."""
-    rows = ["e5, main (mean-centred)", "e5, SD-standardised", "e5, within-doc rank", "e5, rank incl. q0",
-            "e5, regression intercept", "BGE-M3 rank, gap ≤ 1%", "BGE-M3 rank, gap ≤ 2%"]
-    fig, ax = plt.subplots(figsize=(COLW, 2.3))
+    # same matching rule for both measures: within-document percentile gap <= 1% / 2% (sens-results.md §5)
+    rows = ["e5, main (z gap ≤ 0.2)", "e5 rank, gap ≤ 1%", "e5 rank, gap ≤ 2%",
+            "BGE-M3 rank, gap ≤ 1%", "BGE-M3 rank, gap ≤ 2%"]
+    fig, ax = plt.subplots(figsize=(COLW, 1.9))
     forest(ax, rows, [
-        ("DeepSeek", DS, "o", [(3.1, 1.3, 5.1), (3.7, 1.8, 5.7), (2.5, 0.1, 4.9), (2.3, 0.4, 4.4), (3.1, 1.3, 4.8),
+        ("DeepSeek", DS, "o", [(3.1, 1.3, 5.1), (1.6, -1.7, 5.0), (1.2, -1.5, 3.8),
                                (0.4, 0.0, 1.1), (1.5, 0.5, 2.7)])],
         "同样贴近时 P3 − P2m 的找回率差（百分点）")
     ax.axhline(1.5, color="#bbbbbb", lw=0.6, ls="--")
-    ax.set_xlim(-1, 7)
-    ax.set_xticks([0, 2, 4, 6])
+    ax.set_xlim(-2.5, 6)
+    ax.set_xticks([-2, 0, 2, 4, 6])
     ax.set_xlabel("Recovery difference P3 − P2m (pp)")
     fig.tight_layout()
     fig.savefig(os.path.join(OUT, "fig3.pdf"))

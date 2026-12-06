@@ -1,10 +1,10 @@
 # 换说法只会重复，拆问题才能换页：长文档检索中问题分解的作用机制
 
-<p class="meta">Qi Ma、Zhenbang Lyu、Xingchen Shen ｜ 中文草稿 v2.8（引言 + 方法 + 结果 + 补充材料）｜ 2026-12-02</p>
+<p class="meta">Qi Ma、Zhenbang Lyu、Xingxuan Shen ｜ 中文草稿 v3.0（引言 + 方法 + 结果 + 补充材料）｜ 2026-12-04</p>
 
 ## 摘要
 
-长文档问答需要先检索到证据页。问题分解是常用的检索增强方法，但已有实证结果并不一致，而且分解同时改变了查询的条数与内容。本文为分解配置条数逐题相同的改写对照，在 MMLongBench-Doc 与 LongDocURL 的 927 道跨页题（308 份文档）上比较二者对前 5 页检索结果的影响，查询生成与读页作答均使用 deepseek-v4.1-flash。分解使证据页命中率提高 1.6 个百分点（95% 区间 [+0.3, +2.9]），等量改写提高 0.4 个百分点。按证据页分解净变化后可见，改写主要保留原问题已取回的页，分解换入更多新页；对原问题漏检的证据页，分解的找回率约为改写的两倍（7.6% vs 4.3%）。这一差异来自小问题在检索器打分上更接近漏检页：以通用语义模型衡量贴近度时，贴近度只能解释部分差异；以检索器自身的分数衡量时，剩余差异基本消失。该机制预测证据越分散，分解的增益越大；检验排除了 ≥ 5 个百分点的分散度调节效应，原因是分散度与小问题贴近度之间的关联较弱（r = 0.135），不足以带来更多找回。检索增益在答案正确率上方向一致，但幅度更小（+1.2 个百分点，区间含 0）；直接提供标注证据页时正确率为 64.9%，比分解高 14.9 个百分点。分解相对改写的优势依赖取最大值的多查询合并方式；在排名融合下，分解低于改写。
+长文档问答需要先检索到证据页。问题分解是常用的检索增强方法，但已有实证结果并不一致，而且分解同时改变了查询的条数与内容。本文为分解配置条数逐题相同的改写对照，在 MMLongBench-Doc 与 LongDocURL 的 927 道跨页题（308 份文档）上比较二者对前 5 页检索结果的影响，查询生成与读页作答均使用 deepseek-v4.1-flash。分解使证据页命中率提高 1.6 个百分点（95% 区间 [+0.3, +2.9]），等量改写提高 0.4 个百分点。按证据页分解净变化后可见，改写主要保留原问题已取回的页，分解换入更多新页；对原问题漏检的证据页，分解的找回率约为改写的两倍（7.6% vs 4.3%）。小问题对这些漏检页的贴近度高于改写，且贴近度增量越大，漏检页越容易被找回；但在贴近度相同的漏检页上分解仍保留部分优势，贴近只解释了部分找回差异。该机制预测证据越分散，分解的增益越大；检验排除了 ≥ 5 个百分点的分散度调节效应，原因是分散度与小问题贴近度之间的关联较弱（r = 0.135），不足以带来更多找回。检索增益在答案正确率上方向一致，但幅度更小（+1.2 个百分点，区间含 0）；直接提供标注证据页时正确率为 64.9%，比分解高 14.9 个百分点。分解相对改写的优势依赖取最大值的多查询合并方式；在排名融合下，分解低于改写。此外，近半数题目（473 / 927）只被拆出 1 条小问题，分解的命中优势集中在拆出至少 2 条小问题的题目上，现有结果可能低估了充分分解的作用。
 
 ## 1 引言
 
@@ -25,10 +25,10 @@
 
 此外，本文考察检索层面的差异在多大程度上体现于答案正确率。查询生成、读页作答与答案抽取均使用 deepseek-v4.1-flash。
 
-在 MMLongBench-Doc 与 LongDocURL 的 927 道跨页题上，分解使证据页命中率提高 1.6 个百分点，等量改写提高 0.4 个百分点。改写主要保留原问题已取回的页，分解换入更多新页，并以约两倍于改写的比例找回原问题漏检的证据页；这一优势来自小问题在检索器打分上更接近漏检页。证据分散度与小问题贴近度之间只有弱关联，不足以产生可检测的调节效应。本文的主要贡献如下：
+在 MMLongBench-Doc 与 LongDocURL 的 927 道跨页题上，分解使证据页命中率提高 1.6 个百分点，等量改写提高 0.4 个百分点。改写主要保留原问题已取回的页，分解换入更多新页，并以约两倍于改写的比例找回原问题漏检的证据页；小问题对这些页的贴近度更高，但贴近只解释了部分找回优势。证据分散度与小问题贴近度之间只有弱关联，不足以产生可检测的调节效应。本文的主要贡献如下：
 
 1. **等量对照下的候选页变化。** 在查询条数逐题相同的条件下，等量改写平均保留原问题前 5 页中的 4.51 页，问题分解保留 4.25 页。此前"改写彼此冗余"只作为方法设计的定性动机 [9]，本文给出等量预算下的测量。
-2. **漏检页找回的检索器贴近度机制。** 对原问题漏检的证据页，分解的找回率约为改写的两倍（7.6% vs 4.3%）；在按通用语义模型计算二者贴近度相同的页面上，这一优势依然存在（6.3% vs 3.1%），改用检索器自身的分数衡量贴近度后基本消失。这表明通用语义相似度只部分反映了分解对检索器打分的提升。
+2. **漏检页找回的贴近度机制及其边界。** 对原问题漏检的证据页，分解的找回率约为改写的两倍（7.6% vs 4.3%）；小问题对这些页的贴近度增量高于改写，且增量越大越容易被找回。在按通用语义模型计算二者贴近度相同的页面上，分解仍保留优势（6.3% vs 3.1%）；改按文档内分位拉平后，无论用通用语义模型还是检索器自身的分数，剩余差异都缩小到 0.4–1.6 个百分点。贴近是分解找回漏检页的主要线索，但剩余差异来自测量误差还是其他作用，尚无法区分。
 3. **证据分散度调节假设的证伪与不成立步骤定位。** 在 15%–85% 分位的分散度范围内，可排除 ≥ 5 个百分点的正向调节效应；分散度与小问题贴近度提升只有弱正相关，未能转化为更高的找回率。在合成两页题上，分解对远距证据页的增益明显更大，说明测量流程能够检出这一效应；真实跨页题的多处证据多围绕同一主题，缺少可分离的子问题结构。维基百科段落检索中的分散度规律 [10] 不能直接推广到长 PDF 文档上的零样本问题分解。
 4. **受控评估与复现材料。** 在两个长文档基准的 927 道跨页题上完成受控评估，并公开全部代码与实验记录。
 
@@ -56,7 +56,7 @@ Table: Evaluation data after filtering.
 | Questions / documents | 136 / 62 | 791 / 246 | **927 / 308** |
 | Evidence pages | 374 | 2113 | 2487 |
 
-两个数据集采用统一的题目筛选标准：题目须具备标准答案；证据来源于正文、版式或表格（排除纯图像题）；至少涉及 2 个不同的证据页，以确保证据分散度有定义；且所有证据页均具备可用文本层。表格仅作为解析后的纯文本使用。
+两个数据集采用统一的题目筛选标准：题目须具备标准答案；证据来源于正文、版式或表格（排除纯图像题）；至少涉及 2 个不同的证据页，以确保证据分散度有定义；且所有证据页均具备可用文本层。表格仅作为解析后的纯文本使用。各类题目的示例见补充材料 S4。
 
 开发调试与正式分析在文档层面严格分离：另取部分文档（MMLongBench-Doc 28 份、LongDocURL 随机抽取 40 份）构成练习集，仅用于代码调试、统计功效估计与阳性对照构造，不纳入正式分析。正式分析启动前，未检视正式题目上的任何结果。
 
@@ -182,6 +182,8 @@ Table: The five retrieval pipelines.
 
 **检索命中率差异（RQ1）。** 两条检索流程的整体性能差异通过题级证据页命中率之差度量。对每道题计算两条检索流程在题内证据页上的命中比例之差（等价于对每个证据页按 1 / 证据页数加权），报告样本均值及按文档聚类的 bootstrap 95% 置信区间（1,999 次重抽样），以处理同一文档内题目间的非独立性。
 
+**统计推断方法。** 927 道题嵌套于 308 份文档（每份 1–18 题，其中 111 份仅含 1 题），同一文档内的题目共享版式、解析质量与切块结果，彼此不独立；因此本文的区间估计与假设检验均以文档为重抽样单位。区间估计采用文档聚类 bootstrap：每次从 308 份文档中有放回地抽取 308 份，被抽中的文档带上其全部题目，重新计算统计量，重复 1,999 次，取第 2.5 与第 97.5 百分位作为 95% 置信区间。假设检验（阳性对照与 H1、H1b、H3）采用受限的 wild cluster bootstrap：先在原假设下拟合模型并取残差，每轮对每份文档独立地以等概率乘以 +1 或 −1（Rademacher 权重，同一文档内的全部题目同号），重建因变量后重新计算以聚类稳健标准误（CR1）标准化的 t 统计量，重复 9,999 次；单侧 *p* 值取随机 t 不小于观测 t 的比例 (k + 1) / (B + 1)。对配对均值差而言，这一过程相当于在每份文档内随机对调两条检索流程的结果标签。文档数较少、各文档题目数不等时，聚类稳健标准误配合 t 分布查表所得的 *p* 值往往偏小，而 wild cluster bootstrap 直接由数据构造原假设下的分布，实际第一类错误率更接近名义水平。
+
 **检索结果变动分析（RQ2）。** 多查询对单查询基线检索结果的改变通过返回页面的重合度与新增页面构成度量。在每道题上分别将 P2m、P3 的前 5 页与 P2 的前 5 页对照，比较两项机制指标：与 P2 重合页数之差（M2），以及新进入前 5 的页面中证据页所占比例之差（M3）。
 
 **漏检页找回与查询贴近度（RQ3）。** 该分析限定于 P2 的漏检页，检验问题分解找回漏检页是否源于小问题与目标页具有更高的语义贴近度（下称贴近度）。贴近度采用独立于检索器的向量模型（e5-large-v2）计算：在同一文档内将查询与各页的相似度标准化，取同一查询集合中的最大值，再减去该题非证据页的平均水平。小问题相对原问题的贴近度增量记为 Δ_sub，改写相对原问题的贴近度增量记为 Δ_para。分析采用文档内相对位置而非原始相似度，原因在于小问题文本较短，对所有页面的相似度整体偏低，而多条查询取最大值又对所有页面整体偏高，且检索结果仅取决于文档内的相对名次。具体包含以下检验：
@@ -197,13 +199,15 @@ Table: The five retrieval pipelines.
 
 ### 2.8 阳性对照
 
-本研究在正式实验前利用练习集文档上的合成题开展阳性对照，以验证检索实现与评价指标能否检出已知的问题分解效应。题目构造流程如下：
+本研究在正式实验前利用练习集文档上的合成题开展阳性对照，以验证检索实现与评价指标能否检出已知的问题分解效应。合成题的两处证据在构造上彼此可分，答案所在页在出题时即已知，问题分解理应有效。题目构造流程如下：
 
-1. 从同一文档的两页分别生成一道仅凭该页文本即可回答的事实题；
-2. 由语言模型将两道题合并为一个表述自然的复合问题（禁用"和""分别"等显式并列词）；
-3. 按两页之间的分散度高低，抽取分散度较低（"近"）和较高（"远"）两类各 40 题，并从中人工抽查 20 题。
+1. 在同一份练习集文档中随机抽取两页，按两页 e5 向量的余弦距离分为"近"（低于正式题分散度 X 的第 15 百分位 0.060）与"远"（高于第 85 百分位 0.144）两类；
+2. 由语言模型（Qwen3.5-9B）分别仅依据其中一页生成一道该页即可回答的事实题；
+3. 由同一模型将两道题合并为一个必须同时找到两页信息才能回答的问题，要求读起来是一个问题而非两问拼接（不得使用 `and also`、`respectively`、`both`、分号、编号或多个问号），并以规则过滤显式并列；"近""远"各保留 40 题，共 80 题（52 份文档）。
 
-通过标准为：在全部合成题上，P3 的证据页命中显著高于 P2m（单侧 p < .05）。
+原计划合并练习集中现成的单页题，但练习集仅有 76 道此类题目，无法凑足近、远各 40 对，因此在查看任何结果之前改为逐页生成。小问题与改写查询的生成方式与正式实验相同。
+
+通过标准为：在全部合成题上，P3 与 P2m 证据页命中之差的加权均值显著大于 0（单侧 wild cluster bootstrap，按文档聚类，*p* < .05）；近、远两类只作描述，不单独检验。
 
 ### 2.9 答案生成与评分
 
@@ -223,7 +227,7 @@ Table: The five retrieval pipelines.
 
 ### 3.1 阳性对照：测量流程能够检出问题分解的增益
 
-练习集合成两页题上的阳性对照表明，本文的检索与测量流程能够有效检出问题分解相对等量改写的检索增益。该组合成题的两处证据在构造上彼此可分，符合问题分解的适用前提：在全部合成题上，P3 的证据页命中率高于 P2m 达 3.7 个百分点（p = 0.029，达到通过标准）；按两页证据分散度作描述性分层，分散度较高时点估计增益为 6.2 个百分点，分散度较低时为 1.3 个百分点。因此，真实问题上的结果不能归因于检索流程或评价指标灵敏度不足；该结果为下文在真实跨页问题上评估效应幅度及检验分散度调节关系提供了测量依据。
+练习集合成两页题上的阳性对照表明，本文的检索与测量流程能够有效检出问题分解相对等量改写的检索增益。该组合成题的两处证据在构造上彼此可分，符合问题分解的适用前提：在全部合成题上，P3 的证据页命中率高于 P2m 达 3.7 个百分点（单侧 *p* = .029，达到通过标准）；按两页证据分散度作描述性分层（未作检验），分散度较高时点估计增益为 6.2 个百分点，分散度较低时为 1.3 个百分点。因此，真实问题上的结果不能归因于检索流程或评价指标灵敏度不足；该结果为下文在真实跨页问题上评估效应幅度及检验分散度调节关系提供了测量依据。
 
 ### 3.2 RQ1：问题分解提高证据页命中率，等量改写几乎无增益
 
@@ -237,9 +241,9 @@ Table: Top-5 evidence-page hit rates across the five retrieval pipelines (927 qu
 | P3 (+ sub-questions) | **55.8** | **35.1** | **78.4** |
 | B25 (BM25) | 49.5 | 30.4 | 70.2 |
 
-在真实跨页问题上，以原问题单查询检索流程（P2）为基线，问题分解（P3）使证据页命中率提高 1.6 个百分点 [+0.3, +2.9]，而等量改写（P2m）相对基线的点估计变化仅为 0.4 个百分点 [−0.5, +1.3]（区间含 0；图 2a）。直接比较两条多查询检索流程，P3 − P2m 的点估计为 +1.1 个百分点 [−0.1, +2.4]（区间含 0）；取前 10 页时 P3 高于 P2m 达 +1.9 个百分点 [+0.7, +3.0]，取前 3 页时点估计为 +0.6 个百分点 [−0.7, +1.9]（S2）。作为单查询检索流程间的参照，结构化切块比定长切块高 4.4 个百分点 [+1.9, +7.0]，关键词检索 BM25 比向量检索低 4.7 个百分点 [−7.5, −1.9]。
+在真实跨页问题上，以原问题单查询检索流程（P2）为基线，问题分解（P3）使证据页命中率提高 1.6 个百分点 [+0.3, +2.9]，而等量改写（P2m）相对基线的点估计变化仅为 0.4 个百分点 [−0.5, +1.3]（区间含 0；图 2a）。直接比较两条多查询检索流程，P3 − P2m 的点估计为 +1.1 个百分点 [−0.1, +2.4]（区间含 0）；取前 10 页时 P3 高于 P2m 达 +1.9 个百分点 [+0.7, +3.0]，取前 3 页时点估计为 +0.6 个百分点 [−0.7, +1.9]（S2）。作为单查询检索流程间的参照，结构化切块比定长切块高 4.4 个百分点 [+1.9, +7.0]，关键词检索 BM25 比向量检索低 4.7 个百分点 [−7.5, −1.9]。这两项差异均不随证据分散度系统变化（E3：结构化切块相对定长切块的命中差在 X 的第 15 至第 85 百分位之间变化 +2.7 个百分点，*p* = .28；E4：BM25 相对向量检索为 −3.0 个百分点，*p* = .26）。关键词检索与向量检索存在一定互补（E4）：按 1/n_ev 加权，10.8% 的证据页仅被 BM25 命中，15.5% 仅被向量检索命中，38.8% 被二者同时命中，二者并集覆盖 65.0% 的证据页，高于任一单一检索方式。
 
-按生成的小问题条数作描述性分层，P3 相对 P2m 的正向点估计集中在语言模型实际拆出至少 2 条小问题的题目上：在该子集（454 题）中 P3 − P2m 为 +2.0 个百分点 [−0.1, +4.1]（区间含 0），而在仅生成 1 条小问题的子集（473 题）中仅为 +0.3 个百分点；因小问题条数由语言模型决定，该分层仅作描述性分析。由于两条多查询检索流程的查询条数逐题严格相等，P3 与 P2m 在检索结果上的任何差异均只能归因于查询内容的不同；下文据此进一步检验查询内容差异如何改变返回的候选页集合。
+按生成的小问题条数作描述性分层，P3 相对 P2m 的正向点估计集中在语言模型实际拆出至少 2 条小问题的题目上：在该子集（454 题）中 P3 − P2m 为 +2.0 个百分点 [−0.1, +4.1]（区间含 0），而在仅生成 1 条小问题的子集（473 题）中仅为 +0.3 个百分点 [−0.8, +1.6]；因小问题条数由语言模型决定，该分层仅作描述性分析（讨论见 §3.8）。由于两条多查询检索流程的查询条数逐题严格相等，P3 与 P2m 在检索结果上的任何差异均只能归因于查询内容的不同；下文据此进一步检验查询内容差异如何改变返回的候选页集合。
 
 ### 3.3 RQ2：等量改写主要保留原有候选页，问题分解换入更多新页
 
@@ -254,7 +258,7 @@ Table: Evidence pages entering and leaving the top 5 relative to P2 (% of eviden
 
 按证据页进入与移出前 5 页拆分净变化后可见（图 2b），问题分解的正向净变化源于新找回更多原问题漏检的证据页，而非减少原有命中页的移出。相对单查询基线，问题分解新找回占全部证据页 4.4% 的页面、使 2.8% 移出前 5 页，等量改写对应比例分别为 2.3% 与 1.9%；在点估计上，问题分解比等量改写多找回 2.1 个百分点，同时也多移出 0.9 个百分点。与此同时，新进入前 5 页的候选页中证据页所占比例在两条检索流程间相近（P3 为 14.2%，P2m 为 12.3%；P2m − P3 = −1.8 个百分点 [−5.5, +1.9]，区间含 0，M3）。这表明问题分解并未提高新增候选页中证据页的命中比例，而是通过替换更多候选页，使更多原问题漏检的证据页进入前 5 页。由此引出下一步待检验的机制问题：问题分解通过何种打分变化使原问题漏检的证据页进入前 5 页。
 
-### 3.4 RQ3：问题分解找回漏检证据页源于小问题在检索器打分上具有更高贴近度
+### 3.4 RQ3：小问题更贴近原问题漏检的证据页，但贴近只解释部分找回优势
 
 针对上节观察到的漏检证据页换入现象，本节检验查询贴近度机制：当小问题对原问题漏检页的贴近度高于原问题与等量改写时，目标页得分更可能超过第 5 名页面的分数从而被找回。该检验限定于 P2 漏检的证据页子集：P2 共漏检 1,296 个证据页，排除 10 个无法计算贴近度的页面（不含可用文本或相似度恒定）后剩余 1,286 页；在该子集上，P3 的找回率为 7.6%，P2m 为 4.3%。主检验采用独立于检索器的向量模型 e5-large-v2 计算贴近度（定义见 §2.7）。
 
@@ -262,16 +266,16 @@ Table: Closeness tests on P2-missed evidence pages. Δ_sub and Δ_para denote th
 
 | Test | Result |
 |---|---|
-| H3(a): change in P3 recovery for Δ_sub from P15 to P85 | **+4.8** pp, p = 0.016 |
-| H3(b): mean of Δ_sub − Δ_para | **+0.044**, p = 0.004 |
-| H3 decision ((a) and (b) both significant, Holm threshold 0.0167) | Supported (p = 0.0162) |
+| H3(a): change in P3 recovery for Δ_sub from P15 to P85 | **+4.8** pp, *p* = .016 |
+| H3(b): mean of Δ_sub − Δ_para | **+0.044**, *p* = .004 |
+| H3 decision ((a) and (b) both significant, Holm threshold .0167) | Supported (*p* = .016) |
 | M1: P3 − P2m recovery where \|Δ_sub − Δ_para\| ≤ 0.2 | **+3.1** [+1.3, +5.1] pp, 701 pages (6.3% vs. 3.1%) |
 
-基于独立语义模型的两项贴近度预测均得到支持：小问题对漏检页的贴近度增量越大，该页被找回的概率越高（H3(a)）；同时，小问题的贴近度增量平均高于等量改写（H3(b)）。其中，H3(b) 的成立依赖文档内标准化：若直接按未经标准化的原始余弦相似度计算，两者均值差的点估计仅为 +0.0006（p = 0.24），未呈显著差异。
+基于独立语义模型的两项贴近度预测均得到支持：小问题对漏检页的贴近度增量越大，该页被找回的概率越高（H3(a)）；同时，小问题的贴近度增量平均高于等量改写（H3(b)）。其中，H3(b) 的成立依赖文档内标准化：若直接按未经标准化的原始余弦相似度计算，两者均值差的点估计仅为 +0.0006（*p* = .24），未呈显著差异。
 
-然而，独立语义模型 e5 度量的贴近度仅能解释部分找回率差异。在按 e5 计算小问题与等量改写贴近度增量相近的 701 个漏检页上，问题分解的找回率仍约为等量改写的两倍（6.3% vs 3.1%，M1，经 Holm 校正后显著）。这一剩余差异可能源于两方面因素：一是问题分解存在贴近度以外的作用机制，二是通用模型 e5 计算的贴近度未能完全反映检索器实际使用的打分差异。为区分这两种解释，本文进一步替换贴近度的计算口径：在 e5 模型下改用其他统计设定（除以标准差、文档内分位排名、计入原问题或取回归截距）时，找回率的剩余差异仍维持在 +1.2 至 +4.0 个百分点；而改用检索器 BGE-M3 自身的得分界定贴近度相近页面后，剩余差异基本消失（+0.4 [+0.0, +1.1] 与 +1.5 [+0.5, +2.7]；图 3，S3）。
+然而，e5 度量的贴近度只能解释部分找回率差异。在按 e5 计算小问题与等量改写贴近度增量相近（|Δ_sub − Δ_para| ≤ 0.2）的 701 个漏检页上，问题分解的找回率仍约为等量改写的两倍（6.3% vs 3.1%，M1，经 Holm 校正后显著）。这一剩余差异可能源于两方面：一是问题分解存在贴近度以外的作用，二是贴近度的测量未能完全拉平两类查询。
 
-对检索器原始得分的分解支持第二种解释。在仅被问题分解找回的漏检页中，90% 的页面即便与等量改写下第 5 名页面的得分相比仍可进入前 5；在仅被等量改写找回的漏检页中，该比例亦达 89%。这表明两种方法的找回率差异取决于目标页得分的提高幅度，而非第 5 名页面得分的变化。在全部 1,296 个漏检页上，问题分解使目标页平均得分提高 0.017，高于第 5 名页面得分的提高幅度（0.013）；等量改写的两项得分增幅均更小（分别为 0.010 与 0.007）。综上，问题分解的找回优势源于查询贴近度的提升，但该贴近度须以检索器自身的打分度量，通用语义模型仅刻画了其中一部分；§3.3 所观察到的候选页替换是漏检页得分提高并被找回的结果，而非原因。
+为区分这两种解释，本文在相同的匹配标准下比较了不同的贴近度口径（图 3，S3）。改按文档内分位排名界定"同样贴近"时，剩余差异明显缩小：e5 口径下分位差 ≤ 1% 与 ≤ 2% 时分别为 +1.6 [−1.7, +5.0]（313 页）与 +1.2 [−1.5, +3.8]（480 页），检索器 BGE-M3 自身得分口径下分别为 +0.4 [+0.0, +1.1]（487 页）与 +1.5 [+0.5, +2.7]（617 页）。相同门槛下两种口径的结果相近，因此不能认为换用检索器自身的分数即可消除剩余差异；差异的缩小主要来自更严格的分位匹配。此外，按 BGE-M3 口径匹配的漏检页上两条流程的找回率仅为 3%–4%（e5 口径约为 6%–8%），这些页对两种方法都难以找回，较小的差值部分反映了地板效应。综上，小问题更贴近原问题漏检的证据页（H3 支持），这是问题分解找回漏检页的主要线索；但贴近只解释了部分找回优势，剩余差异来自贴近度测量的误差还是贴近以外的作用，本文的数据尚不能区分（见 §3.8）。检索器原始得分的分解作为描述性结果列于 S3。
 
 上述局部贴近机制引出一项关于证据结构的可检验推论：若问题分解通过使各条小问题分别提高单一证据页的贴近度而生效，则同一题目的证据页在内容上越分散，单条原问题越难对各处证据同时保持较高贴近度，问题分解的检索增益理应越大。§3.5 检验这一推论。
 
@@ -325,7 +329,15 @@ Table: Answer accuracy with the official scorers (%; reader and answer extractio
 
 本文关于问题分解优于等量改写的结论依赖于多查询得分合并方式与题目证据形态两项条件。第一是多查询结果的合并方式：本文主分析对每页取各查询得分的最大值；若改用排名融合（RRF），问题分解的证据页命中率反而显著低于等量改写（前 5 页为 −2.6 个百分点 [−3.8, −1.3]；S2）。其可能原因在于，RRF 按各查询下的名次倒数求和，等量改写的各条查询所得页面排序高度一致，同一页面的得分相互累加；而问题分解的各条小问题分别将不同页面排在前列，单页累加得分相对较低；取最大值合并则使仅与单条小问题高度匹配的页面凭该查询下的得分即可进入前 5，这正是 §3.4 所述局部贴近机制生效的必要条件。第二是证据形态：上述结论仅针对证据分布于至少 2 页且具备可用文本层的跨页题目，单页题目与纯图像题不在本研究范围内。
 
-此外，本文将表格按解析所得纯文本处理，未保留行列结构。由于所有检索流程共用同一份解析结果，这一处理不影响流程之间的比较，但会影响结果的适用范围。检索后作答时，涉及表格的题目（314 题）正确率比不涉及表格的题目（613 题）低 13.0 个百分点（P3：41.4% vs 54.4%；[−20.1, −5.8]）；直接提供标注证据页时，差距缩小为 4.4 个百分点（62.0% vs 66.4%；[−11.4, +2.2]），两类题目的逐页证据命中率相差 3.5 个百分点（53.6% vs 57.0%；[−9.7, +2.9]）。可见表格题在检索后作答时的额外损失既不主要来自对压平表格文本的阅读，也不能由逐页命中率的差异完全解释，其来源有待进一步分析。按是否涉及表格作描述性分层时，P3 相对 P2m 的命中优势集中在表格题上（+3.7 个百分点 [+1.1, +6.4]；非表格题 −0.2 [−1.4, +1.1]）；该分层并非事先设定，仅作描述。保留表格结构的解析方式（如将表格转换为 Markdown）是否改变问题分解的增益，本文未作检验。
+此外，本文将表格按解析所得纯文本处理，未保留行列结构。由于所有检索流程共用同一份解析结果，这一处理不影响流程之间的比较，但会影响结果的适用范围。检索后作答时，涉及表格的题目（314 题）正确率比不涉及表格的题目（613 题）低 13.0 个百分点（P3：41.4% vs 54.4%；[−20.1, −5.8]）；直接提供标注证据页时，差距缩小为 4.4 个百分点（62.0% vs 66.4%；[−11.4, +2.2]），两类题目的逐页证据命中率相差 3.5 个百分点（53.6% vs 57.0%；[−9.7, +2.9]）。可见表格题在检索后作答时的额外损失既不主要来自对压平表格文本的阅读，也不能由逐页命中率的差异完全解释，其来源有待进一步分析。按是否涉及表格作描述性分层（非事先设定）时，P3 相对 P2m 的命中优势集中在表格题上（+3.7 个百分点 [+1.1, +6.4]；非表格题 −0.2 [−1.4, +1.1]；控制证据页数、文档页数、数据集与分散度后，交互项为 +3.4 个百分点，*p* = .02）。进一步拆分显示，这一优势主要来自 LongDocURL 中要求列出相关表格名称的题型（104 题；+8.1 [+2.8, +13.8]），其余表格题仅为 +1.5 [−1.0, +4.3]。该题型多以并列的两项主题提问，并附带固定的作答格式说明；小问题通常拆开并列主题且不含格式说明，而部分改写保留了格式说明。因此，这一差异更可能反映题型，而非表格结构本身。保留表格结构的解析方式（如将表格转换为 Markdown）是否改变问题分解的增益，本文未作检验。
+
+### 3.8 局限与后续研究
+
+**分解是否充分。** 927 道题均为跨页题，但语言模型对其中 473 题只拆出 1 条小问题，相当于未作分解。分解提示词要求"若只需要一条信息，则返回一条小问题"，模型常把证据跨页的题目也判断为只需一条信息。按拆出条数作描述性分层，只拆出 1 条的题目上 P3 − P2m 为 +0.3 个百分点 [−0.8, +1.6]，拆出至少 2 条的题目上为 +2.0 [−0.1, +4.1]，而在每题固定可拆为两问的合成题上为 +3.7（§3.1）；条数分布为 1 条 473 题、2 条 302 题、3 条 81 题、4 条 43 题、5 条 28 题。由于条数由模型自行决定，拆得多的题目可能本身更适合分解，上述差异不等于强制多拆的因果效应；但近半数题目未被拆开会稀释整体估计，现有结果可能低估了充分分解的作用。后续研究可将小问题条数作为实验因素（模型自定、至少 2 条、按标注证据页数拆分作为上限），改写条数仍逐题匹配；并改进分解器，例如提供拆分示例，或先判断作答需要哪些页面的信息再拆分。
+
+**贴近之外的剩余差异。** §3.4 的剩余找回差异尚不能归因。后续研究应事先定义检索器口径的贴近度，在相同匹配标准下比较不同测量，并处理低找回率带来的地板效应。
+
+**表格结构。** 将表格转换为 Markdown 后重新作答的探索性实验尚未完成（1,310 行中已作答 1,054 行，尚未评分），结果待补。
 
 ## 参考文献
 
@@ -368,7 +380,7 @@ Table: H1 and H1b results (pp).
 | Predicted P3 − P2 at the 85th percentile of X | +1.2 [−0.4, +2.7] |
 
 - 稳健性：改用 gte-large 计算 X、仅非表格题、证据页 ≤ 5 的题、不加权、第 1 与第 2 次生成、等查询预算等十项分析中，H1 与 H1b 的效应均在 −1.7 到 +1.6 个百分点之间。
-- 分数据集：MMLongBench-Doc 上 H1 为 −4.9（136 题，区间较宽），LongDocURL 上为 −0.3。H1b 的"数据集 × X"交互项 p = 0.44。
+- 分数据集：MMLongBench-Doc 上 H1 为 −4.9（136 题，区间较宽），LongDocURL 上为 −0.3。H1b 的"数据集 × X"交互项 *p* = .44。
 - 仅含至少 2 个小问题的题（454 题）：P3 − P2 随 X 的变化为 −0.9 [−4.4, +2.4]，P3 − P2m 为 +0.7。此处使用不含协变量的加权线性回归，区间为文档聚类 bootstrap 95% 区间，与 S3 口径相同。
 
 ### S2 排名融合（RRF）版本
@@ -400,14 +412,70 @@ Table: M1 under alternative closeness measures: P3 − P2m recovery difference o
 | Main definition, weighted 1/n_ev | +4.0 [+1.7, +6.4] |
 | Wider or narrower band (gap ≤ 0.05 to 0.5) | +2.9 to +3.9 |
 | Divided by SD | +3.1 to +3.7 |
-| Within-document percentile (gap ≤ 1%, 2%, 5%) | +1.6, +1.2, +2.5 |
+| Within-document percentile (gap ≤ 1%, 2%, 5%) | +1.6 [−1.7, +5.0], 313 pages; +1.2 [−1.5, +3.8], 480; +2.5 [+0.1, +4.9], 767 |
 | Percentile, original question included | +2.3, +2.3 |
 | Regression intercept (all missed pages) | +3.1 [+1.3, +4.8] |
-| **BGE-M3 within-document percentile (gap ≤ 1%, 2%)** | **+0.4 [+0.0, +1.1], +1.5 [+0.5, +2.7]** |
+| BGE-M3 within-document percentile (gap ≤ 1%, 2%) | +0.4 [+0.0, +1.1], 487 pages; +1.5 [+0.5, +2.7], 617 |
+
+按相同的分位门槛比较时，e5 与 BGE-M3 口径的剩余差异相近（≤ 1%：+1.6 vs +0.4；≤ 2%：+1.2 vs +1.5）；BGE-M3 口径匹配页的找回率较低（P3 3.7%–4.5%，P2m 3.1%–3.3%）。
 
 **检索器分数分解（P2 漏检的 1,296 个证据页）。** 目标页的平均分数从 P2 的 0.513 升至 P2m 的 0.523 与 P3 的 0.529；第 5 名页的分数从 0.561 升至 0.568 与 0.573。分解使目标页分数提高 0.017，大于第 5 名页分数的提高（0.013）；改写的两项提高都更小（0.010 与 0.007）。只被 P3 找回的 71 页中有 90%、只被 P2m 找回的 28 页中有 89%，用另一种方法的第 5 名页分数作比较时仍能进入前 5。
 
-**多重比较。** 对机制指标 M1–M4 作 Holm 校正后，M1、M2 与 M4a（Holm p = 0.004）显著，M3 不显著。
+**多重比较。** 对机制指标 M1–M4 作 Holm 校正后，M1、M2 与 M4a（Holm *p* = .004）显著，M3 不显著。
+
+### S4 各类题目示例
+
+正式评测的 927 道题分属五类：MMLongBench-Doc 的跨页问答（136 道），以及 LongDocURL 的自由问答（free，478 道）、按主题找章节标题（topic2title，118 道）、按摘要找章节标题（summary2title，91 道）和按摘要列出表名（summary2tab，104 道，即 §3.7 所述的列出表名题）。每类示例按固定随机种子抽取，而非按结果挑选；候选题限定为证据页 2–3 个、题目长度不超过该类中位数，且小问题与改写均生成成功。小问题与改写查询为第 0 次生成（温度 0）的原始输出；命中数指该流程检索到的前 5 页中所含的证据页数。题目与查询保留英文原文（生成脚本：`scripts/s4_examples.py`）。
+
+#### S4.1 MMLongBench-Doc：跨页问答
+
+- 题号：MM_109（从 51 道候选题中抽取）
+- 题目：What is total liabilities for costco in FY 2021?
+- 标准答案：41190
+- 证据页：36, 38（全文 76 页）
+- 小问题（k = 1）：(1) What is Costco's total liabilities for fiscal year 2021?
+- 改写查询：(1) What were Costco's total liabilities in fiscal year 2021?
+- 前 5 页命中的证据页数：P2 0，P2m 0，P3 0（共 2 页）
+
+#### S4.2 LongDocURL：自由问答（free）
+
+- 题号：free_gemini15_pro_4078345_56_85_6（从 214 道候选题中抽取）
+- 题目：What is the moving average used in Cajner et al. (2020)'s ADP series?
+- 标准答案：14-day
+- 证据页：58, 59（全文 109 页）
+- 小问题（k = 1）：(1) What moving average is used in Cajner et al. (2020)'s ADP series?
+- 改写查询：(1) What moving average is employed in the ADP series of Cajner et al. (2020)?
+- 前 5 页命中的证据页数：P2 2，P2m 2，P3 2（共 2 页）
+
+#### S4.3 LongDocURL：按主题找章节标题（topic2title）
+
+- 题号：topic2title_4051057_65_66_6（从 57 道候选题中抽取）
+- 题目：Where can we find information on species traits and their role in habitat quality and adaptation? Select titles from the doc that best answer the question, do not alter or analyze the titles themselves.
+- 标准答案：["3.1.1F Functional Traits", "3.1.1AAdaptive Tree Traits"]
+- 证据页：65, 66（全文 122 页）
+- 小问题（k = 1）：(1) Which title in the document covers information on species traits and their role in habitat quality and adaptation?
+- 改写查询：(1) Where can information be found about species traits and their role in habitat quality and adaptation?
+- 前 5 页命中的证据页数：P2 2，P2m 2，P3 2（共 2 页）
+
+#### S4.4 LongDocURL：按摘要找章节标题（summary2title）
+
+- 题号：summary2title_4066338_71_100_6（从 39 道候选题中抽取）
+- 题目：Which section best matches the follwing description: <description>The text primarily discusses the LPQ (Local Phase Quantization) method for texture description, which is robust to image blurring and unaffected by uniform illumination changes. It describes the LPQ process, which involves a Discrete Fourier Transform (DFT) on an image, resulting in a transform matrix and coefficient vector. This vector is then processed, decorrelated, whitened, and quantized, resulting in a feature vector comprising 256 elements per patch. The method has been used successfully for facial recognition.</description> Select titles from the doc that best answer the question, do not alter or analyze the titles themselves.
+- 标准答案：5.1.3 Local Phase Quantization
+- 证据页：81, 82（全文 130 页）
+- 小问题（k = 4）：(1) Which section describes the LPQ (Local Phase Quantization) method for texture description?；(2) Which section states that LPQ is robust to image blurring and unaffected by uniform illumination changes?；(3) Which section describes the LPQ process involving a Discrete Fourier Transform, coefficient vector processing, decorrelation, whitening, and quantization to a 256-element feature vector per patch?；(4) Which section mentions that LPQ has been used successfully for facial recognition?
+- 改写查询：(1) Which section in the document best matches the following description: The text mainly discusses the LPQ (Local Phase Quantization) method for texture description, which is robust to image blurring and unaffected by uniform illumination changes; it describes the LPQ process, which applies a Discrete Fourier Transform (DFT) to an image, resulting in a transform matrix and coefficient vector, and then processes, decorrelates, whitens, and quantizes that vector to yield a feature vector comprising 256 elements per patch, and the method has been used successfully for facial recognition?；(2) Which section of the document corresponds most closely to this description: The text primarily covers the LPQ (Local Phase Quantization) method for texture description, which is robust to image blurring and unaffected by uniform illumination changes; it explains the LPQ process, which involves a Discrete Fourier Transform (DFT) on an image that produces a transform matrix and coefficient vector, after which the vector is processed, decorrelated, whitened, and quantized to produce a feature vector of 256 elements per patch, and this method has been used successfully for facial recognition?；(3) Which section in the document is the best match for the following description: The text chiefly addresses the LPQ (Local Phase Quantization) method for texture description, which is robust to image blurring and unaffected by uniform illumination changes; it describes the LPQ process, in which a Discrete Fourier Transform (DFT) is performed on an image to give a transform matrix and coefficient vector, and that vector is then processed, decorrelated, whitened, and quantized, resulting in a feature vector comprising 256 elements per patch, with the method having been used successfully for facial recognition?；(4) Which section of the document most closely matches this description: The text mainly concerns the LPQ (Local Phase Quantization) method for texture description, which is robust to image blurring and unaffected by uniform illumination changes; it describes the LPQ process, which involves performing a Discrete Fourier Transform (DFT) on an image to obtain a transform matrix and coefficient vector, then processing, decorrelating, whitening, and quantizing that vector to create a feature vector comprising 256 elements per patch, and the method has been used successfully for facial recognition?
+- 前 5 页命中的证据页数：P2 2，P2m 2，P3 2（共 2 页）
+
+#### S4.5 LongDocURL：按摘要列出表名（summary2tab）
+
+- 题号：summary2tab_4088207_60_61_7（从 56 道候选题中抽取）
+- 题目：Which tables provide details on the segment performance of the group? Select table names from the doc that best answer the question, do not alter or analyze the table names themselves.
+- 标准答案：["SEGMENT INFORMATION FOR OPERATING SEGMENTS", "BUSINESS SEGMENT SALES BY THE GEOGRAPHICAL LOCATION OF CUSTOMERS"]
+- 证据页：60, 61（全文 76 页）
+- 小问题（k = 1）：(1) What are the names of the tables in the document that provide details on the segment performance of the group?
+- 改写查询：(1) Which tables contain information on the group's segment performance?
+- 前 5 页命中的证据页数：P2 0，P2m 0，P3 2（共 2 页）
 
 ## 更新记录
 
@@ -422,4 +490,6 @@ Table: M1 under alternative closeness measures: P3 − P2m recovery difference o
 - v2.5（2026-12-02）：§3 经 Carbon 按顶会文风润色（数字逐项核对），并收窄若干措辞（"证实"→"支持"等）。
 - v2.6（2026-12-02）：引言按“大背景 → 大背景 gap → 小背景 → 小背景 gap → 本文”重写，去掉小节标题，加结果概述；§3.6 加子集不可与排行榜直接比较的说明。
 - v2.7（2026-12-02）：新增证据页上限实验（§2.9、§3.6 表与正文、摘要）：直接提供标注证据页时正确率 64.9%，比 P3 高 14.9 个百分点。
-- v2.8（2026-12-02）：引言补充本文数据上 P2 的证据页命中率（54.3%）；§3.7 新增表格处理的局限：检索后作答时表格题低 13.0 个百分点，提供标注证据页时低 4.4 个百分点，P3 相对 P2m 的命中优势集中在表格题上（描述性）。
+- v2.8（2026-12-02）：§3.2 补充探索性分析 E3、E4 的结果；引言补充本文数据上 P2 的证据页命中率（54.3%）；§3.7 新增表格处理的局限：检索后作答时表格题低 13.0 个百分点，提供标注证据页时低 4.4 个百分点，P3 相对 P2m 的命中优势集中在表格题上（描述性）。
+- v2.9（2026-12-03）：新增补充材料 S4：五类题目各一例（固定随机种子抽取），含题目、标准答案、证据页、小问题、改写查询与前 5 页命中数；§2.2 加指引；更正组员姓名为 Xingxuan Shen。
+- v3.0（2026-12-04）：按项目幻灯片修订：§3.4 结论改为"贴近只解释部分找回优势"（相同分位门槛下 e5 与 BGE-M3 结果相近，删去"换用检索器分数后差异基本消失"），图 3 改为同标准对比，摘要、引言与贡献 2 同步；§2.7 新增统计推断方法（文档聚类 bootstrap 与 wild cluster bootstrap）；§2.8 按实际做法重写阳性对照构造（删去未执行的人工抽查，改正合并规则描述）；新增 §3.8 局限与后续研究（分解不充分、剩余差异、Markdown 表格实验）；*p* 值改为 APA 7 格式。
