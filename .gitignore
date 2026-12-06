@@ -29,3 +29,6 @@ docs/paper/pg*.png
 Thumbs.db
 .vscode/
 .idea/
+runs_local/md/md_pages.json
+runs_local/md/md_run_pages.json
+runs_local/md/superseded_*/
